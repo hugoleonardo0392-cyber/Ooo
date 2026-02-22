@@ -1,0 +1,165 @@
+-- CONFIG
+local KEY_CORRETA = "ADMIN123"
+local DONO = "SEUNOMEAQUI"
+local prefix = "!"
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+if player.Name ~= DONO then
+	player:Kick("Você não é o dono do admin!")
+	return
+end
+
+repeat task.wait() until player:FindFirstChild("PlayerGui")
+
+local adminAtivo = false
+local banList = {}
+
+-- GUI
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "AdminGUI"
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,300,0,260)
+frame.Position = UDim2.new(0.5,-150,0.5,-130)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.BorderSizePixel = 0
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,30)
+title.Text = "DIVINO ADMIN"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(0,260,0,35)
+box.Position = UDim2.new(0,20,0,40)
+box.PlaceholderText = "Digite a key"
+box.Text = ""
+
+local confirm = Instance.new("TextButton", frame)
+confirm.Size = UDim2.new(0,260,0,35)
+confirm.Position = UDim2.new(0,20,0,85)
+confirm.Text = "Confirmar Key"
+
+local toggle = Instance.new("TextButton", frame)
+toggle.Size = UDim2.new(0,260,0,35)
+toggle.Position = UDim2.new(0,20,0,130)
+toggle.Text = "ADMIN: OFF"
+toggle.Visible = false
+
+local minimize = Instance.new("TextButton", frame)
+minimize.Size = UDim2.new(0,260,0,35)
+minimize.Position = UDim2.new(0,20,0,175)
+minimize.Text = "MINIMIZAR"
+
+confirm.MouseButton1Click:Connect(function()
+	if box.Text == KEY_CORRETA then
+		box.Text = ""
+		box.PlaceholderText = "Key correta!"
+		toggle.Visible = true
+	else
+		box.Text = ""
+		box.PlaceholderText = "Key incorreta!"
+	end
+end)
+
+toggle.MouseButton1Click:Connect(function()
+	adminAtivo = not adminAtivo
+	if adminAtivo then
+		toggle.Text = "ADMIN: ON"
+	else
+		toggle.Text = "ADMIN: OFF"
+	end
+end)
+
+minimize.MouseButton1Click:Connect(function()
+	frame.Visible = false
+	local open = Instance.new("TextButton", gui)
+	open.Size = UDim2.new(0,120,0,40)
+	open.Position = UDim2.new(0,10,0.5,0)
+	open.Text = "ABRIR ADMIN"
+	open.MouseButton1Click:Connect(function()
+		frame.Visible = true
+		open:Destroy()
+	end)
+end)
+
+-- FUNÇÕES
+local function getPlayer(name)
+	for _,p in pairs(Players:GetPlayers()) do
+		if string.sub(string.lower(p.Name),1,#name) == string.lower(name) then
+			return p
+		end
+	end
+end
+
+-- COMANDOS
+player.Chatted:Connect(function(msg)
+	if not adminAtivo then return end
+	local args = string.split(msg," ")
+
+	if args[1] == prefix.."fly" then
+		local hrp = player.Character.HumanoidRootPart
+		local bv = Instance.new("BodyVelocity", hrp)
+		bv.Velocity = Vector3.new(0,50,0)
+		bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+	end
+
+	if args[1] == prefix.."nofly" then
+		for _,v in pairs(player.Character.HumanoidRootPart:GetChildren()) do
+			if v:IsA("BodyVelocity") then v:Destroy() end
+		end
+	end
+
+	if args[1] == prefix.."speed" then
+		player.Character.Humanoid.WalkSpeed = tonumber(args[2]) or 50
+	end
+
+	if args[1] == prefix.."jump" then
+		player.Character.Humanoid.JumpPower = tonumber(args[2]) or 100
+	end
+
+	if args[1] == prefix.."god" then
+		local h = player.Character.Humanoid
+		h.MaxHealth = math.huge
+		h.Health = math.huge
+	end
+
+	if args[1] == prefix.."tp" then
+		local alvo = getPlayer(args[2])
+		if alvo then
+			player.Character.HumanoidRootPart.CFrame = alvo.Character.HumanoidRootPart.CFrame
+		end
+	end
+
+	if args[1] == prefix.."bring" then
+		local alvo = getPlayer(args[2])
+		if alvo then
+			alvo.Character.HumanoidRootPart.CFrame = player.Character.HumanoidRootPart.CFrame
+		end
+	end
+
+	if args[1] == prefix.."kick" then
+		local alvo = getPlayer(args[2])
+		if alvo then
+			alvo:Kick("Você foi kickado pelo admin.")
+		end
+	end
+
+	if args[1] == prefix.."ban" then
+		local alvo = getPlayer(args[2])
+		if alvo then
+			banList[alvo.UserId] = true
+			alvo:Kick("Você foi banido.")
+		end
+	end
+end)
+
+Players.PlayerAdded:Connect(function(p)
+	if banList[p.UserId] then
+		p:Kick("Você está banido.")
+	end
+end)
